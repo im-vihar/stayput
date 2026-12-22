@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>stayput</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700&family=Inter:wght@500;600;700" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: "Inter", system-ui, sans-serif; }
+  body { background: #1a1a1a; color: #e6e8ec; height: 100vh; display: flex; flex-direction: column; padding: 26px 32px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-family: "Work Sans", sans-serif; font-size: 28px; font-weight: 600; letter-spacing: .5px; }
+  #state { color: #a3a3a3; font-size: 14px; font-weight: 600; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+  #time { font-family: "Work Sans", sans-serif; font-size: 118px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  button { background: #242424; color: #e6e8ec; border: 1px solid #383838; border-radius: 999px; padding: 9px 20px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  button:hover { background: #2e2e2e; }
+  button.on { background: #7d9cc4; border-color: #7d9cc4; color: #101825; }
+  #start { background: #7d9cc4; border-color: #7d9cc4; color: #101825; padding: 13px 48px; font-size: 17px; }
+  #start:hover { background: #93b1d4; }
+  footer { border-top: 1px solid #333333; padding-top: 14px; color: #a3a3a3; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; }
+  input { background: #242424; border: 1px solid #383838; border-radius: 999px; color: #e6e8ec; padding: 9px 14px; width: 80px; font-size: 15px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<main>
+  <div id="time">25:00</div>
+  <div class="row" id="presets">
+    <button data-min="15">15m</button>
+    <button data-min="25" class="on">25m</button>
+    <button data-min="50">50m</button>
+    <button data-min="90">90m</button>
+    <input id="custom" type="number" min="1" max="480" placeholder="mins">
+  </div>
+  <div class="row">
+    <button id="start">start</button>
+    <button id="reset">reset</button>
+  </div>
+</main>
+
+<script>
+  let total = 25 * 60, left = total, timer = null, done = 0;
+  const timeEl = document.getElementById('time'),
+        startBtn = document.getElementById('start');
+  const fmt = s => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  const draw = () => timeEl.textContent = fmt(left);
+  function setMinutes(m) { total = left = m * 60; stop(); draw(); }
+  function stop() { clearInterval(timer); timer = null; startBtn.textContent = 'start'; }
+  document.getElementById('presets').addEventListener('click', e => {
+    if (!e.target.dataset.min) return;
+    document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b === e.target));
+    setMinutes(+e.target.dataset.min);
+  });
+  document.getElementById('custom').addEventListener('change', e => {
+    const m = Math.max(1, Math.min(480, +e.target.value || 25));
+    document.querySelectorAll('#presets button').forEach(b => b.classList.remove('on'));
+    setMinutes(m);
+  });
+  startBtn.onclick = () => {
+    if (timer) { stop(); return; }
+    startBtn.textContent = 'pause'; 
+    timer = setInterval(() => {
+      if (--left <= 0) {
+        left = 0; stop(); done++;
+        
+      }
+      draw();
+    }, 1000);
+  };
+  document.getElementById('reset').onclick = () => setMinutes(total / 60);
+  draw();
+</script>
+</body>
+</html>
