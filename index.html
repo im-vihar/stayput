@@ -27,7 +27,7 @@
   h1 { font-family: "Work Sans", sans-serif; font-size: 28px; font-weight: 600; letter-spacing: .5px; }
   #state { color: #a3a3a3; font-size: 14px; font-weight: 600; }
   main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-  #time { font-family: "Work Sans", sans-serif; font-size: 118px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1; }
+  #time { font-family: "Work Sans", sans-serif; font-size: clamp(80px, 17vw, 240px); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1; }
   .row { display: flex; gap: 8px; align-items: center; }
   button { background: #242424; color: #e6e8ec; border: 1px solid #383838; border-radius: 999px; padding: 9px 20px; font-size: 15px; font-weight: 700; cursor: pointer; }
   button:hover { background: #2e2e2e; }
@@ -63,6 +63,15 @@
   #loader.done { opacity: 0; pointer-events: none; }
   #loader .ring { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #333; border-top-color: #7d9cc4; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (min-width: 1100px) {
+    nav { width: 96px; }
+    nav button { width: 64px; height: 64px; }
+    nav button svg { width: 30px; height: 30px; }
+    button { font-size: 18px; padding: 12px 26px; }
+    #start { font-size: 20px; padding: 16px 60px; }
+    .tab { padding: 40px 56px; }
+    #presets-title { font-size: 32px !important; }
+  }
 </style>
 </head>
 <body>
@@ -96,7 +105,11 @@
     <button id="new-preset">+ new preset</button>
   </div>
   <div id="preset-detail" style="display:none;flex:1;flex-direction:column;gap:12px;margin-top:18px;min-height:0">
-    <div class="row"><input id="app-search" placeholder="search apps" style="flex:1;border-radius:12px"><span id="app-count" style="color:#a3a3a3;font-weight:700;font-size:14px"></span></div>
+    <div style="position:relative">
+      <input id="app-search" placeholder="add an app..." style="width:100%;border-radius:12px" autocomplete="off">
+      <div id="app-dropdown" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:#242424;border:1px solid #383838;border-radius:14px;overflow:hidden;z-index:5;box-shadow:0 12px 32px #00000088"></div>
+    </div>
+    <span id="app-count" style="color:#a3a3a3;font-weight:700;font-size:14px"></span>
     <div id="app-list" style="display:flex;flex:1;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;padding-right:4px;padding-bottom:8px"></div>
   </div>
   <div id="preset-list" style="display:flex;flex-direction:column;gap:8px;margin-top:18px"></div>
@@ -165,6 +178,30 @@
       row.style.cssText = 'justify-content:space-between;background:#242424;border:1px solid #383838;border-radius:14px;padding:12px 16px';
       row.innerHTML = '<span style="font-weight:700"></span><span class="row preset-actions"><button data-act="open" title="open"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><button data-act="rename" title="rename"><svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button><button data-act="delete" title="delete"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m1 0-1 14H8L7 6"/></svg></button></span>';
       row.querySelector('span').textContent = preset.name;
+      if (preset.apps.length) {
+        const icons = document.createElement('span');
+        icons.className = 'row';
+        icons.style.cssText = 'gap:2px;opacity:.55;margin-left:6px';
+        preset.apps.slice(0, 5).forEach(app => {
+          const img = document.createElement('img');
+          img.style.cssText = 'width:18px;height:18px;border-radius:4px';
+          img.title = app;
+          icons.appendChild(img);
+          setIcon(img, app);
+        });
+        if (preset.apps.length > 5) {
+          const more = document.createElement('span');
+          more.textContent = '+' + (preset.apps.length - 5);
+          more.style.cssText = 'font-size:12px;font-weight:700;color:#a3a3a3';
+          icons.appendChild(more);
+        }
+        const nameSpan = row.querySelector('span');
+        const left = document.createElement('span');
+        left.className = 'row';
+        left.style.gap = '0';
+        nameSpan.replaceWith(left);
+        left.append(nameSpan, icons);
+      }
       if (preset.name === applied) { row.style.borderColor = '#7d9cc4'; row.querySelector('span').style.color = '#7d9cc4'; }
       row.style.cursor = 'pointer'; row.dataset.name = preset.name;
       row.onclick = e => {
@@ -227,6 +264,21 @@
     listEl.lastChild.querySelector('[data-act=rename]').click();
   };
   let openPreset = null, installedApps = null;
+  const iconCache = {};
+  async function setIcon(img, app) {
+    if (!(app in iconCache)) iconCache[app] = await window.pywebview.api.app_icon(app);
+    if (iconCache[app]) img.src = iconCache[app]; else img.remove();
+  }
+  function appRow(app, preset, onRemove) {
+    const row = document.createElement('div');
+    row.className = 'row preset-row';
+    row.style.cssText = 'justify-content:space-between;background:#242424;border:1px solid #7d9cc4;border-radius:12px;padding:10px 14px';
+    row.innerHTML = '<span class="row"><img style="width:24px;height:24px;border-radius:6px"><span style="font-weight:600"></span></span><button title="remove" style="width:32px;height:32px;padding:0;border-radius:9px;color:#e57373">\u2715</button>';
+    row.querySelectorAll('span')[1].textContent = app;
+    setIcon(row.querySelector('img'), app);
+    row.querySelector('button').onclick = onRemove;
+    return row;
+  }
   async function showPreset(preset) {
     openPreset = preset;
     document.getElementById('preset-list').style.display = 'none';
@@ -237,40 +289,69 @@
     document.getElementById('presets-title').textContent = preset.name;
     document.getElementById('preset-back').style.display = '';
     const appList = document.getElementById('app-list');
-    appList.innerHTML = '<p style="color:#a3a3a3">loading apps...</p>';
+    const search = document.getElementById('app-search');
+    const dropdown = document.getElementById('app-dropdown');
+    search.value = ''; dropdown.style.display = 'none';
     if (!installedApps) installedApps = await window.pywebview.api.list_apps();
-    const drawApps = () => {
-      const q = document.getElementById('app-search').value.toLowerCase();
-      appList.innerHTML = '';
-      document.getElementById('app-count').textContent = preset.apps.length + ' selected';
-      installedApps.filter(a => a.toLowerCase().includes(q))
-        .sort((a, b) => preset.apps.includes(b) - preset.apps.includes(a) || a.localeCompare(b))
-        .forEach(app => {
-        const row = document.createElement('label');
-        row.className = 'row';
-        row.style.cssText = 'justify-content:space-between;background:#242424;border:1px solid #383838;border-radius:12px;padding:10px 14px;cursor:pointer';
-        const checked = preset.apps.includes(app);
-        if (checked) row.style.borderColor = '#7d9cc4';
-        row.innerHTML = '<span style="font-weight:600"></span><span class="check"></span>';
-        row.querySelector('span').textContent = app;
-        const check = row.querySelector('.check');
-        const paint = () => {
-          const on = preset.apps.includes(app);
-          row.style.borderColor = on ? '#7d9cc4' : '#383838';
-          check.style.cssText = 'flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid ' + (on ? '#7d9cc4' : '#4a4a4a') + ';background:' + (on ? '#7d9cc4' : 'transparent') + ';color:#101825;font-size:14px;font-weight:800;transition:all .15s';
-          check.textContent = on ? '\u2713' : '';
-        };
-        paint();
-        row.onclick = () => {
-          preset.apps = preset.apps.includes(app) ? preset.apps.filter(a => a !== app) : [...preset.apps, app];
-          paint(); savePresets();
-          document.getElementById('app-count').textContent = preset.apps.length + ' selected';
-        };
+
+    const drawSelected = () => {
+      document.getElementById('app-count').textContent = preset.apps.length + ' blocked';
+      appList.innerHTML = preset.apps.length ? '' : '<p style="color:#a3a3a3">nothing blocked yet, search above to add</p>';
+      [...preset.apps].sort((a, b) => a.localeCompare(b)).forEach(app => {
+        const row = appRow(app, preset, () => {
+          row.classList.add('leaving');
+          setTimeout(() => {
+            preset.apps = preset.apps.filter(a => a !== app);
+            savePresets(); drawSelected();
+          }, 200);
+        });
         appList.appendChild(row);
       });
     };
-    document.getElementById('app-search').oninput = drawApps;
-    drawApps();
+    const addApp = app => {
+      if (!preset.apps.includes(app)) preset.apps.push(app);
+      savePresets(); drawSelected();
+      search.value = ''; dropdown.style.display = 'none'; search.focus();
+    };
+    const drawDropdown = () => {
+      const q = search.value.trim().toLowerCase();
+      if (!q) { dropdown.style.display = 'none'; return; }
+      const score = name => {
+        const n = name.toLowerCase();
+        if (n.startsWith(q)) return 0;
+        if (n.includes(q)) return 1;
+        let i = 0;
+        for (const c of n) if (c === q[i]) i++;
+        return i === q.length ? 2 : -1;
+      };
+      const hits = installedApps
+        .filter(a => !preset.apps.includes(a) && score(a) >= 0)
+        .sort((a, b) => score(a) - score(b) || a.length - b.length || a.localeCompare(b))
+        .slice(0, 8);
+      dropdown.innerHTML = hits.length ? '' : '<p style="padding:12px 14px;color:#a3a3a3">no apps found</p>';
+      hits.forEach((app, idx) => {
+        const item = document.createElement('div');
+        item.className = 'row';
+        item.style.cssText = 'padding:10px 14px;cursor:pointer' + (idx === 0 ? ';background:#2e2e2e' : '');
+        item.innerHTML = '<img style="width:24px;height:24px;border-radius:6px"><span style="font-weight:600"></span>';
+        item.querySelector('span').textContent = app;
+        setIcon(item.querySelector('img'), app);
+        item.onmouseenter = () => item.style.background = '#2e2e2e';
+        item.onmouseleave = () => item.style.background = idx === 0 ? '#2e2e2e' : '';
+        item.onclick = () => addApp(app);
+        dropdown.appendChild(item);
+      });
+      dropdown.style.display = 'block';
+      dropdown._top = hits[0];
+    };
+    search.oninput = drawDropdown;
+    search.onkeydown = e => {
+      if (e.key === 'Enter' && dropdown._top) addApp(dropdown._top);
+      if (e.key === 'Escape') dropdown.style.display = 'none';
+    };
+    search.onblur = () => setTimeout(() => dropdown.style.display = 'none', 150);
+    drawSelected();
+    search.focus();
   }
   document.getElementById('preset-back').onclick = () => {
     document.getElementById('presets-title').textContent = 'block presets';
@@ -279,12 +360,18 @@
     document.getElementById('preset-list').style.display = 'flex';
     document.getElementById('new-preset').style.display = '';
     openPreset = null;
+    drawPresets();
   };
   draw();
   window.addEventListener('pywebviewready', async () => {
     const data = await window.pywebview.api.load_presets();
     presets = data.presets || []; applied = data.applied || null;
     drawPresets();
+    // preload apps + icons in background so search feels instant
+    installedApps = await window.pywebview.api.list_apps();
+    for (const app of installedApps) {
+      if (!(app in iconCache)) iconCache[app] = await window.pywebview.api.app_icon(app);
+    }
   });
   requestAnimationFrame(() => document.getElementById('loader').classList.add('done'));
 </script>

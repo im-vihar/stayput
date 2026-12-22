@@ -1,4 +1,4 @@
-import json, os, subprocess, tempfile, winreg
+import base64, hashlib, json, os, subprocess, tempfile, winreg
 import webview
 
 # single instance: close the previous stayput before opening
@@ -47,7 +47,83 @@ class Api:
                         apps[name.lower()] = name
                 except OSError:
                     pass
+        # start menu + store apps (claude etc) via Get-StartApps, same as windows search
+        try:
+            out = subprocess.run(
+                ["powershell", "-Command", "Get-StartApps | ForEach-Object { $_.Name }"],
+                capture_output=True, text=True, timeout=30).stdout
+            for name in out.splitlines():
+                name = name.strip()
+                if name:
+                    apps.setdefault(name.lower(), name)
+        except Exception:
+            pass
+        # currently running gui processes (geometry dash from downloads etc)
+        try:
+            out = subprocess.run(
+                ["powershell", "-Command",
+                 "Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.ProcessName }"],
+                capture_output=True, text=True, timeout=30).stdout
+            existing = {n.lower().replace(' ', '') for n in apps.values()}
+            for name in out.splitlines():
+                name = name.strip()
+                if name and name.lower() not in apps and name.lower().replace(' ', '') not in existing:
+                    apps[name.lower()] = name
+        except Exception:
+            pass
         return sorted(apps.values(), key=str.lower)
+
+    def _display_icon(self, name):
+        roots = [(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                 (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                 (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")]
+        for hive, path in roots:
+            try:
+                key = winreg.OpenKey(hive, path)
+            except OSError:
+                continue
+            for i in range(winreg.QueryInfoKey(key)[0]):
+                try:
+                    sub = winreg.OpenKey(key, winreg.EnumKey(key, i))
+                    if winreg.QueryValueEx(sub, "DisplayName")[0].strip().lower() == name.lower():
+                        return winreg.QueryValueEx(sub, "DisplayIcon")[0]
+                except OSError:
+                    pass
+        return None
+
+    def app_icon(self, name):
+        # ponytail: extract via powershell System.Drawing, cache png in appdata
+        try:
+            icon = self._display_icon(name)
+            if icon:
+                exe = icon.split(",")[0].strip().strip('"')
+            else:
+                out = subprocess.run(
+                    ["powershell", "-Command",
+                     f"(Get-Process -Name '{name}' -ErrorAction SilentlyContinue | Select-Object -First 1).Path"],
+                    capture_output=True, text=True, timeout=20).stdout.strip()
+                exe = out
+            if not exe:
+                return None
+            if not os.path.exists(exe):
+                return None
+            cache = os.path.join(DATA_DIR, "icons")
+            os.makedirs(cache, exist_ok=True)
+            png = os.path.join(cache, hashlib.md5(name.lower().encode()).hexdigest() + ".png")
+            if not os.path.exists(png):
+                if exe.lower().endswith(".ico"):
+                    from PIL import Image
+                    Image.open(exe).save(png)
+                else:
+                    ps = ("Add-Type -AssemblyName System.Drawing; "
+                          f"$i=[System.Drawing.Icon]::ExtractAssociatedIcon('{exe}'); "
+                          f"if($i){{$i.ToBitmap().Save('{png}')}}")
+                    subprocess.run(["powershell", "-Command", ps], capture_output=True, timeout=20)
+            if os.path.exists(png):
+                return "data:image/png;base64," + base64.b64encode(open(png, "rb").read()).decode()
+        except Exception:
+            pass
+        return None
 
     def save_presets(self, data):
         os.makedirs(DATA_DIR, exist_ok=True)
