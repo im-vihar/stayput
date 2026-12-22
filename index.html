@@ -7,7 +7,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700&family=Inter:wght@500;600;700" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; font-family: "Inter", system-ui, sans-serif; }
-  body { background: #1a1a1a; color: #e6e8ec; height: 100vh; display: flex; flex-direction: column; padding: 26px 32px; }
+  html, body { overflow: hidden; scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  body { background: #1a1a1a; color: #e6e8ec; height: 100vh; display: flex; }
+  nav { flex: none; width: 76px; border-right: 1px solid #333; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 18px 0; }
+  nav button { flex: none; width: 52px; height: 52px; padding: 0; justify-content: center; border-radius: 14px; display: flex; align-items: center; background: none; border: 1px solid transparent; color: #a3a3a3; }
+  nav button:hover { background: linear-gradient(145deg, #2c2c2c, #222); border-color: #3d3d3d; box-shadow: inset 0 1px 0 #ffffff14, 0 2px 6px #00000055; color: #e6e8ec; }
+  nav button.on { background: #7d9cc4; border-color: #7d9cc4; color: #101825; }
+  nav button svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .tab { flex: 1; display: none; padding: 26px 32px; }
+  .tab.on { display: flex; flex-direction: column; }
   header { display: flex; justify-content: space-between; align-items: baseline; }
   h1 { font-family: "Work Sans", sans-serif; font-size: 28px; font-weight: 600; letter-spacing: .5px; }
   #state { color: #a3a3a3; font-size: 14px; font-weight: 600; }
@@ -21,11 +30,22 @@
   #start:hover { background: #93b1d4; }
   footer { border-top: 1px solid #333333; padding-top: 14px; color: #a3a3a3; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; }
   input { background: #242424; border: 1px solid #383838; border-radius: 999px; color: #e6e8ec; padding: 9px 14px; width: 80px; font-size: 15px; font-weight: 700; }
+  button { transition: background .15s, transform .1s, color .15s, border-color .15s; }
+  button:active { transform: scale(.96); }
+  .tab.on { animation: tabIn .25s ease; }
+  @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  nav button svg { transition: transform .15s ease; }
+  nav button:hover svg { transform: scale(1.12); }
+  #time { transition: opacity .2s; }
 </style>
 </head>
 <body>
 
-<main>
+<nav>
+  <button class="on" data-tab="timer" title="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+  <button data-tab="presets-tab" title="block presets"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></button>
+</nav>
+<main class="tab on" id="timer">
   <div id="time">25:00</div>
   <div class="row" id="presets">
     <button data-min="15">15m</button>
@@ -39,6 +59,7 @@
     <button id="reset">reset</button>
   </div>
 </main>
+<section class="tab" id="presets-tab"><p>hello world</p></section>
 
 <script>
   let total = 25 * 60, left = total, timer = null, done = 0;
@@ -70,6 +91,10 @@
     }, 1000);
   };
   document.getElementById('reset').onclick = () => setMinutes(total / 60);
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === b.dataset.tab));
+  });
   draw();
 </script>
 </body>
