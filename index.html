@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>stayput</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@500;600;700&family=Inter:wght@500;600;700" rel="stylesheet">
 <style>
+  @font-face { font-family: 'Inter'; font-weight: 500; src: url('fonts/Inter-500.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; src: url('fonts/Inter-600.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url('fonts/Inter-700.ttf'); }
+  @font-face { font-family: 'Work Sans'; font-weight: 500; src: url('fonts/WorkSans-500.ttf'); }
+  @font-face { font-family: 'Work Sans'; font-weight: 600; src: url('fonts/WorkSans-600.ttf'); }
+  @font-face { font-family: 'Work Sans'; font-weight: 700; src: url('fonts/WorkSans-700.ttf'); }
+  
   * { box-sizing: border-box; margin: 0; font-family: "Inter", system-ui, sans-serif; }
   html, body { overflow: hidden; scrollbar-width: none; }
   ::-webkit-scrollbar { display: none; }
@@ -15,7 +20,8 @@
   nav button:hover { background: linear-gradient(145deg, #2c2c2c, #222); border-color: #3d3d3d; box-shadow: inset 0 1px 0 #ffffff14, 0 2px 6px #00000055; color: #e6e8ec; }
   nav button.on { background: #7d9cc4; border-color: #7d9cc4; color: #101825; }
   nav button svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-  .tab { flex: 1; display: none; padding: 26px 32px; }
+  .tab { flex: 1; display: none; padding: 26px 32px; min-height: 0; }
+  #presets-tab { padding-bottom: 12px; }
   .tab.on { display: flex; flex-direction: column; }
   header { display: flex; justify-content: space-between; align-items: baseline; }
   h1 { font-family: "Work Sans", sans-serif; font-size: 28px; font-weight: 600; letter-spacing: .5px; }
@@ -37,13 +43,35 @@
   nav button svg { transition: transform .15s ease; }
   nav button:hover svg { transform: scale(1.12); }
   #time { transition: opacity .2s; }
+  .preset-row { animation: presetIn .25s ease; }
+  .preset-row.leaving { animation: presetOut .2s ease forwards; }
+  @keyframes presetIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes presetOut { to { opacity: 0; transform: translateX(24px) scale(.98); } }
+  .preset-name-input { background: #1a1a1a; border: 1px solid #7d9cc4; border-radius: 10px; color: #e6e8ec; padding: 8px 12px; width: 220px; font-size: 15px; font-weight: 700; outline: none; box-shadow: 0 0 0 3px #7d9cc433; animation: presetIn .2s ease; }
+  .preset-actions { opacity: 0; max-width: 0; overflow: hidden; transition: opacity .15s, max-width .15s; }
+  .preset-row-wrap:hover .preset-actions { opacity: 1; max-width: 126px; }
+  .preset-actions button { width: 36px; height: 36px; padding: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .preset-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .preset-actions button[data-act="delete"] { color: #e57373; }
+  .preset-actions button[data-act="delete"]:hover { background: #3a2222; border-color: #6b3434; color: #ff8a80; }
+  #confirm-backdrop { position: fixed; inset: 0; background: #00000099; display: none; align-items: center; justify-content: center; z-index: 10; }
+  #confirm-backdrop.on { display: flex; animation: tabIn .18s ease; }
+  #confirm-box { background: #242424; border: 1px solid #383838; border-radius: 18px; padding: 24px; width: 320px; display: flex; flex-direction: column; gap: 16px; animation: presetIn .2s ease; }
+  #confirm-delete { background: #c62828; border-color: #c62828; color: #fff; }
+  #confirm-delete:hover { background: #d32f2f; }
+  #loader { position: fixed; inset: 0; background: #1a1a1a; display: flex; align-items: center; justify-content: center; z-index: 20; transition: opacity .3s; }
+  #loader.done { opacity: 0; pointer-events: none; }
+  #loader .ring { width: 44px; height: 44px; border-radius: 50%; border: 4px solid #333; border-top-color: #7d9cc4; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+<div id="loader"><div class="ring"></div></div>
 
 <nav>
   <button class="on" data-tab="timer" title="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
   <button data-tab="presets-tab" title="block presets"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></button>
+<button data-tab="settings-tab" title="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
 </nav>
 <main class="tab on" id="timer">
   <div id="time">25:00</div>
@@ -59,7 +87,21 @@
     <button id="reset">reset</button>
   </div>
 </main>
-<section class="tab" id="presets-tab"><p>hello world</p></section>
+<section class="tab" id="presets-tab">
+  <div class="row" style="justify-content:space-between">
+    <span class="row">
+      <button id="preset-back" title="back" style="display:none;background:none;border:none;color:#a3a3a3;padding:4px"><svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 id="presets-title" style="font-family:'Work Sans',sans-serif;font-size:24px">block presets</h2>
+    </span>
+    <button id="new-preset">+ new preset</button>
+  </div>
+  <div id="preset-detail" style="display:none;flex:1;flex-direction:column;gap:12px;margin-top:18px;min-height:0">
+    <div class="row"><input id="app-search" placeholder="search apps" style="flex:1;border-radius:12px"><span id="app-count" style="color:#a3a3a3;font-weight:700;font-size:14px"></span></div>
+    <div id="app-list" style="display:flex;flex:1;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;padding-right:4px;padding-bottom:8px"></div>
+  </div>
+  <div id="preset-list" style="display:flex;flex-direction:column;gap:8px;margin-top:18px"></div>
+</section>
+<section class="tab" id="settings-tab"><p>hello world</p></section>
 
 <script>
   let total = 25 * 60, left = total, timer = null, done = 0;
@@ -95,7 +137,165 @@
     document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === b.dataset.tab));
   });
+  // block presets: basic CRUD, apps come later
+  let presets = [], applied = null;
+  const listEl = document.getElementById('preset-list');
+  const savePresets = () => window.pywebview?.api.save_presets({ presets, applied });
+  function applyPreset(row, preset) {
+    applied = applied === preset.name ? null : preset.name;
+    savePresets();
+    const rows = [...listEl.children];
+    const before = new Map(rows.map(r => [r, r.getBoundingClientRect().top]));
+    rows.sort((a, b) => (b.dataset.name === applied) - (a.dataset.name === applied) || a.dataset.name.localeCompare(b.dataset.name))
+        .forEach(r => listEl.appendChild(r));
+    rows.forEach(r => {
+      const dy = before.get(r) - r.getBoundingClientRect().top;
+      r.style.borderColor = r.dataset.name === applied ? '#7d9cc4' : '#383838';
+      r.querySelector('span').style.color = r.dataset.name === applied ? '#7d9cc4' : '';
+      if (dy) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'ease' });
+    });
+  }
+  function drawPresets(animateIndex = -1) {
+    listEl.innerHTML = presets.length ? '' : '<p style="color:#a3a3a3">no presets yet</p>';
+    const order = presets.map((preset, i) => ({ preset, i }))
+      .sort((a, b) => (b.preset.name === applied) - (a.preset.name === applied) || a.preset.name.localeCompare(b.preset.name));
+    order.forEach(({ preset, i }) => {
+      const row = document.createElement('div');
+      row.className = 'row preset-row-wrap' + (i === animateIndex ? ' preset-row' : '');
+      row.style.cssText = 'justify-content:space-between;background:#242424;border:1px solid #383838;border-radius:14px;padding:12px 16px';
+      row.innerHTML = '<span style="font-weight:700"></span><span class="row preset-actions"><button data-act="open" title="open"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><button data-act="rename" title="rename"><svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button><button data-act="delete" title="delete"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m1 0-1 14H8L7 6"/></svg></button></span>';
+      row.querySelector('span').textContent = preset.name;
+      if (preset.name === applied) { row.style.borderColor = '#7d9cc4'; row.querySelector('span').style.color = '#7d9cc4'; }
+      row.style.cursor = 'pointer'; row.dataset.name = preset.name;
+      row.onclick = e => {
+        if (e.target.dataset.act === 'open') { showPreset(preset); return; }
+        if (!e.target.dataset.act && e.target.tagName !== 'INPUT') {
+          clearTimeout(row._clickTimer);
+          row._clickTimer = setTimeout(() => applyPreset(row, preset), 250);
+          return;
+        }
+        if (false) {
+          applied = applied === preset.name ? null : preset.name;
+          savePresets();
+          const rows = [...listEl.children];
+          const before = new Map(rows.map(r => [r, r.getBoundingClientRect().top]));
+          rows.sort((a, b) => (b.dataset.name === applied) - (a.dataset.name === applied) || a.dataset.name.localeCompare(b.dataset.name))
+              .forEach(r => listEl.appendChild(r));
+          rows.forEach(r => {
+            const dy = before.get(r) - r.getBoundingClientRect().top;
+            r.style.borderColor = r.dataset.name === applied ? '#7d9cc4' : '#383838';
+            r.querySelector('span').style.color = r.dataset.name === applied ? '#7d9cc4' : '';
+            if (dy) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'ease' });
+          });
+          return;
+        }
+        if (e.target.dataset.act === 'rename') {
+          const input = document.createElement('input');
+          input.value = preset.name; input.className = 'preset-name-input';
+          row.replaceChild(input, row.querySelector('span'));
+          input.focus(); input.select();
+          const done = () => {
+            if (input.value.trim()) { if (applied === preset.name) applied = input.value.trim(); preset.name = input.value.trim(); }
+            savePresets();
+            const label = document.createElement('span');
+            label.style.fontWeight = '700'; label.textContent = preset.name; label.style.animation = 'presetIn .25s ease'; row.dataset.name = preset.name;
+            input.replaceWith(label);
+          };
+          input.onblur = done;
+          input.onkeydown = ev => { if (ev.key === 'Enter') input.blur(); };
+        }
+        if (e.target.dataset.act === 'delete') {
+          document.getElementById('confirm-text').textContent = 'delete "' + preset.name + '"?';
+          const backdrop = document.getElementById('confirm-backdrop');
+          backdrop.classList.add('on');
+          document.getElementById('confirm-cancel').onclick = () => backdrop.classList.remove('on');
+          backdrop.onclick = ev => { if (ev.target === backdrop) backdrop.classList.remove('on'); };
+          document.getElementById('confirm-delete').onclick = () => {
+            backdrop.classList.remove('on');
+            row.classList.add('leaving');
+            setTimeout(() => { if (applied === preset.name) applied = null; presets.splice(i, 1); savePresets(); drawPresets(); }, 200);
+          };
+        }
+      };
+      row.ondblclick = e => { if (!e.target.dataset.act) { clearTimeout(row._clickTimer); showPreset(preset); } };
+      listEl.appendChild(row);
+    });
+  }
+  document.getElementById('new-preset').onclick = () => {
+    presets.push({ name: 'preset ' + (presets.length + 1), apps: [] });
+    savePresets(); drawPresets(presets.length - 1);
+    listEl.lastChild.querySelector('[data-act=rename]').click();
+  };
+  let openPreset = null, installedApps = null;
+  async function showPreset(preset) {
+    openPreset = preset;
+    document.getElementById('preset-list').style.display = 'none';
+    document.getElementById('new-preset').style.display = 'none';
+    const detail = document.getElementById('preset-detail');
+    detail.style.display = 'flex';
+    detail.style.animation = 'presetIn .25s ease';
+    document.getElementById('presets-title').textContent = preset.name;
+    document.getElementById('preset-back').style.display = '';
+    const appList = document.getElementById('app-list');
+    appList.innerHTML = '<p style="color:#a3a3a3">loading apps...</p>';
+    if (!installedApps) installedApps = await window.pywebview.api.list_apps();
+    const drawApps = () => {
+      const q = document.getElementById('app-search').value.toLowerCase();
+      appList.innerHTML = '';
+      document.getElementById('app-count').textContent = preset.apps.length + ' selected';
+      installedApps.filter(a => a.toLowerCase().includes(q))
+        .sort((a, b) => preset.apps.includes(b) - preset.apps.includes(a) || a.localeCompare(b))
+        .forEach(app => {
+        const row = document.createElement('label');
+        row.className = 'row';
+        row.style.cssText = 'justify-content:space-between;background:#242424;border:1px solid #383838;border-radius:12px;padding:10px 14px;cursor:pointer';
+        const checked = preset.apps.includes(app);
+        if (checked) row.style.borderColor = '#7d9cc4';
+        row.innerHTML = '<span style="font-weight:600"></span><span class="check"></span>';
+        row.querySelector('span').textContent = app;
+        const check = row.querySelector('.check');
+        const paint = () => {
+          const on = preset.apps.includes(app);
+          row.style.borderColor = on ? '#7d9cc4' : '#383838';
+          check.style.cssText = 'flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid ' + (on ? '#7d9cc4' : '#4a4a4a') + ';background:' + (on ? '#7d9cc4' : 'transparent') + ';color:#101825;font-size:14px;font-weight:800;transition:all .15s';
+          check.textContent = on ? '\u2713' : '';
+        };
+        paint();
+        row.onclick = () => {
+          preset.apps = preset.apps.includes(app) ? preset.apps.filter(a => a !== app) : [...preset.apps, app];
+          paint(); savePresets();
+          document.getElementById('app-count').textContent = preset.apps.length + ' selected';
+        };
+        appList.appendChild(row);
+      });
+    };
+    document.getElementById('app-search').oninput = drawApps;
+    drawApps();
+  }
+  document.getElementById('preset-back').onclick = () => {
+    document.getElementById('presets-title').textContent = 'block presets';
+    document.getElementById('preset-back').style.display = 'none';
+    document.getElementById('preset-detail').style.display = 'none';
+    document.getElementById('preset-list').style.display = 'flex';
+    document.getElementById('new-preset').style.display = '';
+    openPreset = null;
+  };
   draw();
+  window.addEventListener('pywebviewready', async () => {
+    const data = await window.pywebview.api.load_presets();
+    presets = data.presets || []; applied = data.applied || null;
+    drawPresets();
+  });
+  requestAnimationFrame(() => document.getElementById('loader').classList.add('done'));
 </script>
+<div id="confirm-backdrop">
+  <div id="confirm-box">
+    <p id="confirm-text" style="font-weight:700"></p>
+    <div class="row" style="justify-content:flex-end">
+      <button id="confirm-cancel">cancel</button>
+      <button id="confirm-delete">delete</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
