@@ -128,7 +128,7 @@
     </div>
     <div class="row" id="presets">
       <button data-min="15">15m</button>
-      <button data-min="25" class="on">25m</button>
+      <button data-min="25">25m</button>
       <button data-min="50">50m</button>
       <button data-min="90">90m</button>
       <input id="custom" type="number" min="1" max="480" placeholder="mins">
@@ -212,7 +212,7 @@
 
 <script>
   document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  let total = 25 * 60, left = total, timer = null, done = 0;
+  let total = 0, left = 0, timer = null, done = 0;
   const timeEl = document.getElementById('time'),
         startBtn = document.getElementById('start');
   const fmt = s => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
@@ -224,7 +224,7 @@
     total = left = m * 60; stop(); draw();
     syncPicker();
   }
-  const pickerVals = { h: 0, m: 25, s: 0 };
+  const pickerVals = { h: 0, m: 0, s: 0 };
   document.querySelectorAll('.picker-col').forEach(col => {
     const unit = col.dataset.unit, wheel = col.querySelector('.picker-wheel');
     const count = (unit === 'h' ? 99 : 59) + 1;
@@ -252,7 +252,7 @@
         pickerVals[unit] = ((Math.round(wheel.scrollTop / 44) % count) + count) % count;
         paintPicker();
         const secs = pickerVals.h * 3600 + pickerVals.m * 60 + pickerVals.s;
-        if (secs > 0) { total = left = secs; draw(); }
+        total = left = secs; draw();
       }, 80);
     };
     // one mouse notch = exactly one number, fast scrolling still flies
@@ -389,7 +389,7 @@
   document.getElementById('pause').onclick = () => { if (timer && !settings.strict) { stop(); showScreen(false); } };
   document.getElementById('add-time').onclick = () => { left += 300; total += 300; draw(); };
   startBtn.onclick = async () => {
-    if (timer) return;
+    if (timer || total <= 0) return;
     sessionBlocked = 0; showScreen(true); document.getElementById('pause').textContent = settings.strict ? 'focusing...' : 'pause';
     const apps = [...new Set(presets.filter(p => applied.includes(p.name)).flatMap(p => p.apps))];
     if (apps.length) {
