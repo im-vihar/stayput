@@ -308,7 +308,6 @@
       wheel.scrollTo({ top: wheel.scrollTop + step * 44, behavior: 'smooth' });
     });
   });
-  paintPicker();
   function paintPicker() {
     document.querySelectorAll('.picker-col').forEach(col => {
       const count = +col.querySelector('.picker-wheel').dataset.count;
@@ -316,12 +315,12 @@
         item.classList.toggle('on', i % count === pickerVals[col.dataset.unit]));
     });
   }
-  function syncPicker() {
+  function syncPicker(instant) {
     pickerVals.h = Math.floor(total / 3600);
     pickerVals.m = Math.floor(total % 3600 / 60);
     pickerVals.s = total % 60;
     document.querySelectorAll('.picker-col').forEach(col => {
-      const w = col.querySelector('.picker-wheel'); w.scrollTo({ top: (+w.dataset.count + pickerVals[col.dataset.unit]) * 44, behavior: 'smooth' });
+      const w = col.querySelector('.picker-wheel'); w.scrollTo({ top: (+w.dataset.count + pickerVals[col.dataset.unit]) * 44, behavior: instant ? 'instant' : 'smooth' });
     });
     paintPicker();
   }
