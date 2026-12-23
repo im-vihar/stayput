@@ -202,6 +202,12 @@
       <span class="switch"><input type="checkbox" id="set-focus"><span class="track"></span></span>
     </label>
   </div>
+  <div style="margin-top:34px;display:flex;flex-direction:column;align-items:flex-start;gap:6px">
+    <svg viewBox="0 0 48 48" style="width:52px;height:52px"><rect x="2" y="2" width="44" height="44" rx="12" fill="var(--accent)"/><circle cx="24" cy="24" r="11" fill="none" stroke="var(--on-accent)" stroke-width="3.5"/><path d="M24 17v7l5 3" fill="none" stroke="var(--on-accent)" stroke-width="3.5" stroke-linecap="round"/></svg>
+    <div style="font-family:'Work Sans',sans-serif;font-size:20px;font-weight:600;margin-top:4px">stayput <span style="color:var(--muted);font-size:14px;font-weight:600">v1.0.0</span></div>
+    <div style="color:var(--muted);font-size:14px;font-weight:600">by Vihar Modugula</div>
+    <a href="#" id="about-link" style="color:var(--accent);font-size:14px;font-weight:700;text-decoration:none">vihar.cc</a>
+  </div>
 </section>
 <div id="blocked-modal" style="display:none;position:fixed;inset:0;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;text-align:center;padding:32px">
   <img id="blocked-icon" style="width:64px;height:64px;border-radius:16px">
@@ -678,7 +684,7 @@ drawPresets();
     document.getElementById('set-strict').checked = settings.strict;
     document.getElementById('set-encourage').checked = settings.encourage;
     document.getElementById('set-focus').checked = settings.focus;
-    drawActivePreset();
+    drawActivePreset(); applyTheme(); drawStats(); syncPicker(true);
     drawPresets();
     // preload apps + icons in background so search feels instant
     installedApps = await window.pywebview.api.list_apps();
@@ -686,6 +692,10 @@ drawPresets();
       if (!(app in iconCache)) iconCache[app] = await window.pywebview.api.app_icon(app);
     }
   });
+  document.getElementById('about-link').onclick = e => {
+    e.preventDefault();
+    window.pywebview?.api.open_url('https://vihar.cc');
+  };
   requestAnimationFrame(() => document.getElementById('loader').classList.add('done'));
 </script>
 <div id="confirm-backdrop">

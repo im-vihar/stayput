@@ -1,4 +1,5 @@
 import base64, ctypes, hashlib, json, os, subprocess, tempfile, threading, time, winreg
+import webbrowser
 import webview
 
 # single instance: close the previous stayput before opening
@@ -15,6 +16,9 @@ DATA_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "sta
 DATA_FILE = os.path.join(DATA_DIR, "presets.jsonc")
 
 class Api:
+    def open_url(self, url):
+        webbrowser.open(url)
+
     def __init__(self):
         self._blocked_exes = {}  # exe basename lower -> display name
         self._events = []
