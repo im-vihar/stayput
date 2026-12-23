@@ -1,4 +1,4 @@
-import base64, hashlib, json, os, subprocess, tempfile, winreg
+import base64, ctypes, hashlib, json, os, subprocess, tempfile, threading, time, winreg
 import webview
 
 # single instance: close the previous stayput before opening
@@ -15,6 +15,81 @@ DATA_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "sta
 DATA_FILE = os.path.join(DATA_DIR, "presets.jsonc")
 
 class Api:
+    def __init__(self):
+        self._blocked_exes = {}  # exe basename lower -> display name
+        self._events = []
+        self._blocking = False
+
+    def _resolve_exes(self, name):
+        # internalise: app display name -> exe basenames windows actually runs
+        exes = set()
+        icon = self._display_icon(name)
+        if icon:
+            exe = icon.split(",")[0].strip().strip('"')
+            if exe.lower().endswith(".exe"):
+                exes.add(os.path.basename(exe).lower())
+        # store/start apps: AppID like Claude_pzs8sxrjxfjjc!Claude -> Claude.exe
+        try:
+            out = subprocess.run(
+                ["powershell", "-Command",
+                 f"(Get-StartApps | Where-Object Name -eq '{name}').AppID"],
+                capture_output=True, text=True, timeout=20).stdout.strip()
+            for line in out.splitlines():
+                if "!" in line:
+                    part = line.split("!")[-1].strip().lower()
+                    if part not in ("app", "application"):
+                        exes.add(part + ".exe")
+                elif line.lower().endswith(".exe"):
+                    exes.add(os.path.basename(line.strip()).lower())
+        except Exception:
+            pass
+        exes.add(name.lower().replace(" ", "") + ".exe")
+        exes.add(name.lower() + ".exe")
+        return exes
+
+    def start_blocking(self, app_names):
+        self._blocked_exes = {}
+        for name in app_names:
+            for exe in self._resolve_exes(name):
+                self._blocked_exes[exe] = name
+        if not self._blocking:
+            self._blocking = True
+            threading.Thread(target=self._block_loop, daemon=True).start()
+        return sorted(self._blocked_exes)
+
+    def stop_blocking(self):
+        self._blocking = False
+        self._blocked_exes = {}
+        return True
+
+    def _block_loop(self):
+        while self._blocking:
+            try:
+                out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"],
+                                     capture_output=True, text=True, timeout=15).stdout
+                running = {line.split('","')[0].strip('"').lower()
+                           for line in out.splitlines() if line.strip()}
+                for exe in running & set(self._blocked_exes):
+                    subprocess.run(["taskkill", "/IM", exe, "/F"], capture_output=True)
+                    self._events.append(self._blocked_exes[exe])
+                    self._focus()
+            except Exception:
+                pass
+            time.sleep(1)
+
+    def _focus(self):
+        try:
+            hwnd = ctypes.windll.user32.FindWindowW(None, "stayput")
+            if hwnd:
+                ctypes.windll.user32.ShowWindow(hwnd, 9)  # restore
+                ctypes.windll.user32.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+
+    def poll_blocked(self):
+        events, self._events = self._events, []
+        return events
+
     def load_presets(self):
         try:
             with open(DATA_FILE, encoding="utf-8") as f:
