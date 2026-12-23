@@ -1,4 +1,12 @@
 import base64, ctypes, hashlib, json, os, socket, struct, subprocess, tempfile, threading, time, uuid, winreg
+
+# never flash console windows from the frozen exe
+_NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+_run = subprocess.run
+def _quiet_run(*args, **kwargs):
+    kwargs.setdefault("creationflags", subprocess.CREATE_NO_WINDOW)
+    return _run(*args, **kwargs)
+subprocess.run = _quiet_run
 import webbrowser
 import webview
 
@@ -245,9 +253,10 @@ class Api:
         return True
 
 if __name__ == "__main__":
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = getattr(__import__("sys"), "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
     webview.create_window("stayput", os.path.join(here, "index.html"),
                           width=720, height=520, min_size=(520, 420),
+                          background_color="#1a1a1a", hidden=True,
                           js_api=Api())
     window = webview.windows[0]
     def _tray():
@@ -263,4 +272,5 @@ if __name__ == "__main__":
             pass
     threading.Thread(target=_tray, daemon=True).start()
     window.events.minimized += lambda: window.hide()
+    window.events.loaded += lambda: window.show()
     webview.start(icon=os.path.join(here, "icon.ico"))
