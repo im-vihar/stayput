@@ -1,6 +1,10 @@
+<p align="center"><img src="icon.png" width="96" alt="stayput logo"></p>
+
 # stayput
 
 one session at a time.
+
+![stayput](screenshot.png)
 
 focus timer that actually blocks your distracting apps. pick a time, pick what to block, stay put.
 
