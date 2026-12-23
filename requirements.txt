@@ -1,1 +1,4 @@
 pywebview
+pillow
+pystray
+pypresence

@@ -1,22 +1,28 @@
 # stayput
 
+one session at a time.
+
 focus timer that actually blocks your distracting apps. pick a time, pick what to block, stay put.
 
 ## features
 
-- apple-style time picker (scroll, drag, flick it)
-- block presets: pick apps from everything installed, apply as many as you want at once
+- apple-style time picker, scroll drag or flick it, plus stopwatch mode
+- block presets: search everything installed (fuzzy, with icons), apply as many as you want at once
 - blocked apps get killed while the timer runs, with a full-screen "nice try" takeover
-- strict mode, encouragement messages, focus-on-block
+- stats tab: sessions, focus minutes, streak, last 7 days graph
+- discord rich presence, minimises to tray, keyboard shortcuts (space, 1-4)
+- strict mode, encouragement messages, sound when done
 - light / dark / system theme
-- session stats, presets + settings saved to `%APPDATA%\stayput\presets.jsonc`
+- presets + settings saved to `%APPDATA%\stayput\presets.jsonc`
 - animations everywhere, because they matter
 
 ## run
 
 ```
-pip install pywebview
+pip install -r requirements.txt
 python main.py
 ```
 
 windows only for now (app blocking uses taskkill). python 3.13.
+
+made by [vihar modugula](https://vihar.cc)

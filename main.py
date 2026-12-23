@@ -1,4 +1,4 @@
-import base64, ctypes, hashlib, json, os, subprocess, tempfile, threading, time, winreg
+import base64, ctypes, hashlib, json, os, socket, struct, subprocess, tempfile, threading, time, uuid, winreg
 import webbrowser
 import webview
 
@@ -11,11 +11,44 @@ try:
 except Exception:
     pass
 open(pidfile, "w").write(str(os.getpid()))
+# clean stale site blocks from a previous crashed/closed session
+try:
+    _hosts = r"C:\Windows\System32\drivers\etc\hosts"
+    _lines = [l for l in open(_hosts).read().splitlines() if "# stayput" not in l]
+    open(_hosts, "w").write("\n".join(_lines) + "\n")
+    subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", "name=stayput-sites"], capture_output=True)
+    subprocess.run(["ipconfig", "/flushdns"], capture_output=True)
+except Exception:
+    pass
+
 
 DATA_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "stayput")
 DATA_FILE = os.path.join(DATA_DIR, "presets.jsonc")
 
 class Api:
+
+    # discord rich presence via pypresence
+    _rpc = None
+    def discord_presence(self, details, state=""):
+        try:
+            from pypresence import Presence
+            if not self._rpc:
+                self._rpc = Presence("1585129523819708438")  # public client id
+                self._rpc.connect()
+            self._rpc.update(details=details, state=state, start=int(time.time()), large_image="logo", large_text="stayput",
+                             buttons=[{"label": "github repo", "url": "https://github.com/im-vihar/stayput"},
+                                      {"label": "made by vihar modugula", "url": "https://github.com/im-vihar"}])
+            return True
+        except Exception:
+            self._rpc = None
+            return False
+    def discord_clear(self):
+        try:
+            if self._rpc:
+                self._rpc.clear()
+        except Exception:
+            self._rpc = None
+
     def open_url(self, url):
         webbrowser.open(url)
 
@@ -216,4 +249,18 @@ if __name__ == "__main__":
     webview.create_window("stayput", os.path.join(here, "index.html"),
                           width=720, height=520, min_size=(520, 420),
                           js_api=Api())
-    webview.start()
+    window = webview.windows[0]
+    def _tray():
+        try:
+            import pystray
+            from PIL import Image
+            icon = pystray.Icon("stayput", Image.open(os.path.join(here, "icon.png")), "stayput",
+                                menu=pystray.Menu(
+                                    pystray.MenuItem("open stayput", lambda: (window.show(), window.restore())),
+                                    pystray.MenuItem("quit", lambda: (icon.stop(), window.destroy()))))
+            icon.run()
+        except Exception:
+            pass
+    threading.Thread(target=_tray, daemon=True).start()
+    window.events.minimized += lambda: window.hide()
+    webview.start(icon=os.path.join(here, "icon.ico"))

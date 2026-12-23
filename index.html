@@ -88,8 +88,8 @@
   #presets button.on { background: var(--accent-soft); color: var(--accent-soft-text); border-color: transparent; }
   #custom { background: none; border-color: transparent; width: 64px; text-align: center; font-size: 14px; padding: 7px 6px; }
   #custom:hover, #custom:focus { background: var(--surface); outline: none; }
-  #theme-picker button { background: none; border: none; color: var(--muted); padding: 6px 14px; font-size: 14px; }
-  #theme-picker button.on { background: var(--accent); color: var(--on-accent); }
+  #mode-picker button, #theme-picker button { background: none; border: none; color: var(--muted); padding: 6px 14px; font-size: 14px; }
+  #mode-picker button.on, #theme-picker button.on { background: var(--accent); color: var(--on-accent); }
   .ghost-round { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 22px; background: none; border-color: var(--border); color: var(--muted); }
   .ghost-round:hover { color: var(--text); background: var(--surface); }
   .faint-btn { background: none; border-color: transparent; color: var(--muted); padding: 7px 14px; font-size: 14px; opacity: .75; }
@@ -106,6 +106,20 @@
   .picker-col:hover .picker-label { opacity: 1; }
   .picker-colon { font-family: 'Work Sans', sans-serif; font-size: 30px; color: var(--muted); align-self: center; padding-bottom: 52px; }
   #reset:hover { color: var(--danger-hover); background: var(--danger-bg); }
+  #settings-tab.on .setting-row { animation: presetIn .3s ease both; }
+  #settings-tab.on .setting-row:nth-child(1) { animation-delay: .02s; }
+  #settings-tab.on .setting-row:nth-child(2) { animation-delay: .07s; }
+  #settings-tab.on .setting-row:nth-child(3) { animation-delay: .12s; }
+  #settings-tab.on .setting-row:nth-child(4) { animation-delay: .17s; }
+  #settings-tab.on .setting-row:nth-child(5) { animation-delay: .22s; }
+  #settings-tab.on .setting-row:nth-child(6) { animation-delay: .27s; }
+  #settings-tab.on .setting-row:nth-child(7) { animation-delay: .32s; }
+  #stats-tab.on #stats-chart > div { animation: presetIn .35s ease both; }
+  #settings-tab { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-hover) transparent; }
+  #settings-tab::-webkit-scrollbar { display: block; width: 8px; }
+  #settings-tab::-webkit-scrollbar-track { background: transparent; }
+  #settings-tab::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 999px; }
+  #settings-tab::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 </style>
 </head>
 <body>
@@ -134,6 +148,10 @@
       <input id="custom" type="number" min="1" max="480" placeholder="mins">
     </div>
     <div id="active-preset" style="color:var(--muted);font-weight:600;font-size:13px"></div>
+    <span class="row" id="mode-picker" style="gap:4px;background:var(--surface2);border-radius:999px;padding:4px">
+      <button data-mode="timer" class="on">timer</button>
+      <button data-mode="stopwatch">stopwatch</button>
+    </span>
     <button id="start">start</button>
   </div>
   <div id="run-screen" style="display:none;flex-direction:column;align-items:center;gap:20px">
@@ -165,7 +183,7 @@
       <div id="app-dropdown" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;z-index:5;box-shadow:0 12px 32px #00000088"></div>
     </div>
     <span id="app-count" style="color:var(--muted);font-weight:700;font-size:14px"></span>
-    <div id="app-list" style="display:flex;flex:1;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;padding-right:4px;padding-bottom:8px"></div>
+    <div id="app-list" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;padding-right:4px"></div>
   </div>
   <div id="preset-list" style="display:flex;flex-direction:column;gap:8px;margin-top:18px"></div>
 </section>
@@ -179,8 +197,14 @@
 </section>
 <section class="tab" id="settings-tab">
   <h2 style="font-family:'Work Sans',sans-serif;font-size:24px">settings</h2>
-  <div id="stats-row" style="display:flex;gap:28px;margin-top:18px;color:var(--muted);font-weight:600;font-size:14px"></div>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:18px;max-width:520px">
+  <div class="setting-row row" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 18px;gap:14px">
+    <img src="icon.png" style="width:44px;height:44px;flex:none;border-radius:11px">
+    <span style="display:flex;flex-direction:column;gap:1px">
+      <span style="font-family:'Work Sans',sans-serif;font-size:18px;font-weight:600">stayput <span style="color:var(--muted);font-size:13px">v1.0.0</span></span>
+      <span style="color:var(--muted);font-size:13px;font-weight:600">one session at a time. by <a href="#" id="about-link" style="color:var(--accent);font-weight:700;text-decoration:none">Vihar Modugula</a></span>
+    </span>
+  </div>
     <div class="row setting-row" style="justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px">
       <span><b>theme</b><br><span style="color:var(--muted);font-size:14px">system follows your windows setting</span></span>
       <span class="row" id="theme-picker" style="gap:4px;background:var(--surface2);border-radius:999px;padding:4px">
@@ -201,14 +225,22 @@
       <span><b>focus stayput when blocking</b><br><span style="color:var(--muted);font-size:14px">jump back to the timer when an app is closed</span></span>
       <span class="switch"><input type="checkbox" id="set-focus"><span class="track"></span></span>
     </label>
-  </div>
-  <div style="margin-top:34px;display:flex;flex-direction:column;align-items:flex-start;gap:6px">
-    <svg viewBox="0 0 48 48" style="width:52px;height:52px"><rect x="2" y="2" width="44" height="44" rx="12" fill="var(--accent)"/><circle cx="24" cy="24" r="11" fill="none" stroke="var(--on-accent)" stroke-width="3.5"/><path d="M24 17v7l5 3" fill="none" stroke="var(--on-accent)" stroke-width="3.5" stroke-linecap="round"/></svg>
-    <div style="font-family:'Work Sans',sans-serif;font-size:20px;font-weight:600;margin-top:4px">stayput <span style="color:var(--muted);font-size:14px;font-weight:600">v1.0.0</span></div>
-    <div style="color:var(--muted);font-size:14px;font-weight:600">by Vihar Modugula</div>
-    <a href="#" id="about-link" style="color:var(--accent);font-size:14px;font-weight:700;text-decoration:none">vihar.cc</a>
+    <label class="row setting-row" style="justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;cursor:pointer">
+      <span><b>sound when done</b><br><span style="color:var(--muted);font-size:14px">little chime when a session finishes</span></span>
+      <span class="switch"><input type="checkbox" id="set-sound"><span class="track"></span></span>
+    </label>
+    <label class="row setting-row" style="justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;cursor:pointer">
+      <span><b>discord rich presence</b><br><span style="color:var(--muted);font-size:14px">show your session on your discord profile</span></span>
+      <span class="switch"><input type="checkbox" id="set-discord"><span class="track"></span></span>
+    </label>
   </div>
 </section>
+<div id="done-modal" style="display:none;position:fixed;inset:0;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;text-align:center;padding:32px">
+  <img src="icon.png" style="width:72px;height:72px;border-radius:18px">
+  <h2 style="font-family:'Work Sans',sans-serif;font-size:34px">session done</h2>
+  <p id="done-msg" style="color:var(--muted);font-size:17px"></p>
+  <button id="done-ok" style="background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:12px 44px;font-size:16px;margin-top:8px">nice</button>
+</div>
 <div id="blocked-modal" style="display:none;position:fixed;inset:0;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;text-align:center;padding:32px">
   <img id="blocked-icon" style="width:64px;height:64px;border-radius:16px">
   <h2 id="blocked-title" style="font-family:'Work Sans',sans-serif;font-size:32px"></h2>
@@ -221,7 +253,51 @@
   let total = 0, left = 0, timer = null, done = 0;
   const timeEl = document.getElementById('time'),
         startBtn = document.getElementById('start');
-  const fmt = s => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+  let mode = 'timer', elapsed = 0;
+  document.getElementById('mode-picker').onclick = e => {
+    if (!e.target.dataset.mode) return;
+    mode = e.target.dataset.mode;
+    document.querySelectorAll('#mode-picker button').forEach(b => b.classList.toggle('on', b === e.target));
+    document.getElementById('picker').style.display = mode === 'timer' ? '' : 'none';
+    document.getElementById('presets').style.display = mode === 'timer' ? '' : 'none';
+  };
+  function chime() {
+    if (settings.sound === false) return;
+    try {
+      const ctx = new AudioContext();
+      [660, 880].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(.12, ctx.currentTime + i * .18);
+        g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + i * .18 + .5);
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + i * .18); o.stop(ctx.currentTime + i * .18 + .55);
+      });
+    } catch {}
+  }
+  function showDone(mins) {
+    chime();
+    document.getElementById('done-msg').textContent =
+      mins + ' minutes locked in. ' + (sessionBlocked ? sessionBlocked + ' distractions dodged.' : 'clean run, no distractions.');
+    const m = document.getElementById('done-modal');
+    m.style.display = 'flex';
+    [...m.children].forEach((el, i) => {
+      el.style.opacity = '0'; el.style.transform = 'translateY(14px) scale(.97)';
+      setTimeout(() => { el.style.transition = 'opacity .35s ease, transform .35s ease'; el.style.opacity = '1'; el.style.transform = 'none'; }, 60 + i * 70);
+    });
+  }
+  document.getElementById('done-ok').onclick = () => {
+    const m = document.getElementById('done-modal');
+    m.style.transition = 'opacity .25s ease'; m.style.opacity = '0';
+    setTimeout(() => { m.style.display = 'none'; m.style.opacity = ''; }, 260);
+  };
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); timer ? document.getElementById('pause').click() : startBtn.click(); }
+    const tabs = ['timer', 'presets-tab', 'stats-tab', 'settings-tab'];
+    if (['1','2','3','4'].includes(e.key)) document.querySelector('[data-tab=' + tabs[+e.key - 1] + ']').click();
+  });
+  const fmt = s => s >= 3600 ? Math.floor(s/3600) + ':' + String(Math.floor(s%3600/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0') : String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
   const draw = () => {
     timeEl.textContent = fmt(left);
     document.getElementById('ring').style.strokeDashoffset = 578 * (1 - left / total);
@@ -391,10 +467,20 @@
     document.querySelectorAll('#presets button').forEach(b => b.classList.remove('on'));
     setMinutes(m);
   });
-  document.getElementById('pause').onclick = () => { if (timer && !settings.strict) { stop(); showScreen(false); } };
+  document.getElementById('pause').onclick = () => {
+    if (!timer || settings.strict) return;
+    if (mode === 'stopwatch' && elapsed >= 60) {
+      const mins = Math.round(elapsed / 60);
+      settings.stats.sessions++; settings.stats.minutes += mins;
+      (settings.stats.history ||= []).unshift({ date: new Date().toISOString(), minutes: mins, blocked: sessionBlocked });
+      savePresets(); drawStats(); stop(); showScreen(false); showDone(mins);
+      window.pywebview?.api.discord_clear(); return;
+    }
+    stop(); showScreen(false); window.pywebview?.api.discord_clear();
+  };
   document.getElementById('add-time').onclick = () => { left += 300; total += 300; draw(); };
   startBtn.onclick = async () => {
-    if (timer || total <= 0) return;
+    if (timer || (mode === 'timer' && total <= 0)) return;
     sessionBlocked = 0; showScreen(true); document.getElementById('pause').textContent = settings.strict ? 'focusing...' : 'pause';
     const apps = [...new Set(presets.filter(p => applied.includes(p.name)).flatMap(p => p.apps))];
     if (apps.length) {
@@ -404,12 +490,29 @@
         if (events.length) showBlocked(events[events.length - 1]);
       }, 1000);
     }
+    elapsed = 0;
+    if (settings.discord) {
+      const ends = new Date(Date.now() + total * 1000);
+      const hh = ends.getHours() % 12 || 12, mm = String(ends.getMinutes()).padStart(2, '0');
+      const ap = ends.getHours() >= 12 ? 'pm' : 'am';
+      window.pywebview?.api.discord_presence(
+        apps.length ? 'blocking ' + apps.length + ' app' + (apps.length > 1 ? 's' : '') + ' · ' + applied.join(' + ') : 'locked in, no apps blocked',
+        mode === 'timer' ? Math.round(total/60) + ' min session · ends ' + hh + ':' + mm + ap : 'focused for 0m');
+    }
     timer = setInterval(() => {
+      if (mode === 'stopwatch') {
+        elapsed++; left = elapsed; total = Math.max(total, elapsed); draw();
+        if (settings.discord && elapsed % 60 === 0)
+          window.pywebview?.api.discord_presence(
+            apps.length ? 'blocking ' + apps.length + ' app' + (apps.length > 1 ? 's' : '') + ' · ' + applied.join(' + ') : 'locked in, no apps blocked',
+            'focused for ' + (elapsed >= 3600 ? Math.floor(elapsed/3600) + 'h ' + Math.floor(elapsed%3600/60) + 'm' : Math.floor(elapsed/60) + 'm'));
+        return;
+      }
       if (--left <= 0) {
         left = 0; stop(); done++; settings.stats.sessions++; settings.stats.minutes += Math.round(total/60);
         (settings.stats.history ||= []).unshift({ date: new Date().toISOString(), minutes: Math.round(total/60), blocked: sessionBlocked });
         settings.stats.history = settings.stats.history.slice(0, 100);
-        savePresets(); drawStats(); showScreen(false);
+        savePresets(); drawStats(); showScreen(false); showDone(Math.round(total/60)); window.pywebview?.api.discord_clear();
         
       }
       draw();
@@ -433,15 +536,13 @@
     settings.theme = e.target.dataset.themeChoice;
     savePresets(); applyTheme();
   };
-  ['strict', 'encourage', 'focus'].forEach(key => {
+  ['strict', 'encourage', 'focus', 'sound', 'discord'].forEach(key => {
     document.getElementById('set-' + key).onchange = e => { settings[key] = e.target.checked; savePresets(); };
   });
   function drawStats() {
     const s = settings.stats || { sessions: 0, minutes: 0, blocked: 0, history: [] };
     const hist = s.history || [];
     const big = (n, label) => '<span><b style="color:var(--text);font-size:24px">' + n + '</b><br>' + label + '</span>';
-    document.getElementById('stats-row').innerHTML =
-      big(s.sessions, 'sessions') + big(s.minutes, 'focus mins') + big(s.blocked, 'blocked');
     const today = new Date().toDateString();
     const todayMins = hist.filter(h => new Date(h.date).toDateString() === today).reduce((a, h) => a + h.minutes, 0);
     let streak = 0; const days = new Set(hist.map(h => new Date(h.date).toDateString()));
@@ -476,7 +577,7 @@
     el.textContent = active.length ? 'blocking: ' + active.map(p => p.name).join(' + ') + ' (' + count + ' apps)' : 'no preset applied';
   }
   // block presets: basic CRUD, apps come later
-  let presets = [], applied = [], settings = { strict: false, encourage: true, focus: true, theme: 'system', stats: { sessions: 0, minutes: 0, blocked: 0, history: [] } };
+  let presets = [], applied = [], settings = { strict: false, encourage: true, focus: true, theme: 'system', sound: true, discord: true, stats: { sessions: 0, minutes: 0, blocked: 0, history: [] } };
   const listEl = document.getElementById('preset-list');
   const savePresets = () => window.pywebview?.api.save_presets({ presets, applied, settings });
   function applyPreset(row, preset) {
@@ -684,6 +785,8 @@ drawPresets();
     document.getElementById('set-strict').checked = settings.strict;
     document.getElementById('set-encourage').checked = settings.encourage;
     document.getElementById('set-focus').checked = settings.focus;
+    document.getElementById('set-sound').checked = settings.sound !== false;
+    document.getElementById('set-discord').checked = settings.discord !== false;
     drawActivePreset(); applyTheme(); drawStats(); syncPicker(true);
     drawPresets();
     // preload apps + icons in background so search feels instant
