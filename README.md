@@ -26,4 +26,15 @@ python main.py
 
 windows only for now (app blocking uses taskkill). python 3.13.
 
+## ai usage
+ai was used for:
+- a few of the settings toggles' descriptions
+- the hover animations for the navbar
+- the encouragement message once you finish a focus session
+- the messages shown when you attempt to open a blocked app
+- the font selection
+- the single line under the screenshot in this readme & the tagline shown next to the byline in the app in settings
+
+otherwise, most of the codebase (80%-90%) is human written.
+
 made by [vihar modugula](https://vihar.cc)
