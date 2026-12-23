@@ -169,6 +169,7 @@
 </section>
 <section class="tab" id="settings-tab">
   <h2 style="font-family:'Work Sans',sans-serif;font-size:24px">settings</h2>
+  <div id="stats-row" style="display:flex;gap:28px;margin-top:18px;color:var(--muted);font-weight:600;font-size:14px"></div>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:18px;max-width:520px">
     <div class="row setting-row" style="justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px">
       <span><b>theme</b><br><span style="color:var(--muted);font-size:14px">system follows your windows setting</span></span>
@@ -330,7 +331,7 @@
     'distraction dodged. keep going.', 'future you says thanks.',
     'not now. timer first.', 'you set this up for a reason.'
   ];
-  function showBlocked(app) {
+  function showBlocked(app) { settings.stats.blocked++; savePresets(); drawStats();
     if (settings.focus) document.querySelector('[data-tab=timer]').click();
     document.getElementById('blocked-title').textContent = app + ' has been blocked';
     document.getElementById('blocked-msg').textContent =
@@ -384,7 +385,7 @@
     }
     timer = setInterval(() => {
       if (--left <= 0) {
-        left = 0; stop(); done++; showScreen(false);
+        left = 0; stop(); done++; settings.stats.sessions++; settings.stats.minutes += Math.round(total/60); savePresets(); drawStats(); showScreen(false);
         
       }
       draw();
@@ -411,6 +412,13 @@
   ['strict', 'encourage', 'focus'].forEach(key => {
     document.getElementById('set-' + key).onchange = e => { settings[key] = e.target.checked; savePresets(); };
   });
+  function drawStats() {
+    const s = settings.stats || { sessions: 0, minutes: 0, blocked: 0 };
+    document.getElementById('stats-row').innerHTML =
+      '<span><b style="color:var(--text);font-size:20px">' + s.sessions + '</b> sessions</span>' +
+      '<span><b style="color:var(--text);font-size:20px">' + s.minutes + '</b> focus mins</span>' +
+      '<span><b style="color:var(--text);font-size:20px">' + s.blocked + '</b> distractions blocked</span>';
+  }
   function drawActivePreset() {
     const el = document.getElementById('active-preset');
     const active = presets.filter(p => applied.includes(p.name));
@@ -418,7 +426,7 @@
     el.textContent = active.length ? 'blocking: ' + active.map(p => p.name).join(' + ') + ' (' + count + ' apps)' : 'no preset applied';
   }
   // block presets: basic CRUD, apps come later
-  let presets = [], applied = [], settings = { strict: false, encourage: true, focus: true, theme: 'system' };
+  let presets = [], applied = [], settings = { strict: false, encourage: true, focus: true, theme: 'system', stats: { sessions: 0, minutes: 0, blocked: 0 } };
   const listEl = document.getElementById('preset-list');
   const savePresets = () => window.pywebview?.api.save_presets({ presets, applied, settings });
   function applyPreset(row, preset) {

@@ -1,16 +1,22 @@
 # stayput
 
-focus timer that blocks distracting apps while it runs.
+focus timer that actually blocks your distracting apps. pick a time, pick what to block, stay put.
 
-## plan (one feature per commit)
-- [x] window + timer ui (presets, custom minutes, start/pause/reset)
-- [ ] blocklist: pick apps to block
-- [ ] kill blocked apps while focusing
-- [ ] strict mode (no early stop)
-- [ ] save settings + session stats
+## features
+
+- apple-style time picker (scroll, drag, flick it)
+- block presets: pick apps from everything installed, apply as many as you want at once
+- blocked apps get killed while the timer runs, with a full-screen "nice try" takeover
+- strict mode, encouragement messages, focus-on-block
+- light / dark / system theme
+- session stats, presets + settings saved to `%APPDATA%\stayput\presets.jsonc`
+- animations everywhere, because they matter
 
 ## run
+
 ```
-pip install -r requirements.txt
+pip install pywebview
 python main.py
 ```
+
+windows only for now (app blocking uses taskkill). python 3.13.
