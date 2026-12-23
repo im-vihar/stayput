@@ -102,7 +102,8 @@
   .picker-wheel::-webkit-scrollbar { display: none; }
   .picker-item { height: 44px; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; font-family: 'Work Sans', sans-serif; font-size: 34px; font-weight: 500; color: var(--muted); opacity: .45; transition: opacity .15s, color .15s, transform .15s; cursor: pointer; }
   .picker-item.on { color: var(--text); opacity: 1; transform: scale(1.15); }
-  .picker-label { color: var(--muted); font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .picker-label { color: var(--muted); font-size: 12px; font-weight: 600; margin-top: 2px; opacity: 0; transition: opacity .15s; }
+  .picker-col:hover .picker-label { opacity: 1; }
   .picker-colon { font-family: 'Work Sans', sans-serif; font-size: 30px; color: var(--muted); align-self: center; padding-bottom: 52px; }
   #reset:hover { color: var(--danger-hover); background: var(--danger-bg); }
 </style>
