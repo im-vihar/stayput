@@ -227,7 +227,7 @@
   const pickerVals = { h: 0, m: 25, s: 0 };
   document.querySelectorAll('.picker-col').forEach(col => {
     const unit = col.dataset.unit, wheel = col.querySelector('.picker-wheel');
-    const count = (unit === 'h' ? 8 : 59) + 1;
+    const count = (unit === 'h' ? 99 : 59) + 1;
     wheel.dataset.count = count;
     for (let copy = 0; copy < 3; copy++) for (let i = 0; i < count; i++) {
       const item = document.createElement('div');
@@ -308,6 +308,7 @@
       wheel.scrollTo({ top: wheel.scrollTop + step * 44, behavior: 'smooth' });
     });
   });
+  paintPicker();
   function paintPicker() {
     document.querySelectorAll('.picker-col').forEach(col => {
       const count = +col.querySelector('.picker-wheel').dataset.count;
