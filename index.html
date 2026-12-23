@@ -233,6 +233,10 @@
       const span = count * 44;
       if (wheel.scrollTop < span * 0.5) wheel.scrollTop += span;
       else if (wheel.scrollTop > span * 1.5) wheel.scrollTop -= span;
+      // live highlight: whatever number is in the middle right now is white
+      const center = ((Math.round(wheel.scrollTop / 44) % count) + count) % count;
+      [...wheel.querySelectorAll('.picker-item')].forEach((item, i) =>
+        item.classList.toggle('on', i % count === center));
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {
         pickerVals[unit] = ((Math.round(wheel.scrollTop / 44) % count) + count) % count;
