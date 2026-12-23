@@ -1,6 +1,4 @@
-<p align="center"><img src="icon.png" width="96" alt="stayput logo"></p>
-
-# stayput
+<p align="center"><img src="wordmark.png" width="420" alt="stayput"></p>
 
 one session at a time.
 
