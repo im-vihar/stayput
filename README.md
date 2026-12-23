@@ -1,7 +1,7 @@
 <p align="center"><img src="wordmark.png" width="420" alt="stayput"></p>
 
 
-![stayput](screenshot.png)
+<p align="center"><img src="screenshot.png" alt="stayput"></p>
 
 focus timer that actually blocks your distracting apps. pick a time, pick what to block, stay put.
 
