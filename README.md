@@ -28,6 +28,7 @@ windows only for now (app blocking uses taskkill). python 3.13.
 
 ## ai usage
 ai was used for:
+- a few commit messages
 - a few of the settings toggles' descriptions
 - the hover animations for the navbar
 - the encouragement message once you finish a focus session
