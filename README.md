@@ -1,6 +1,5 @@
 <p align="center"><img src="wordmark.png" width="420" alt="stayput"></p>
 
-one session at a time.
 
 ![stayput](screenshot.png)
 
