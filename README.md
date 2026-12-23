@@ -3,7 +3,7 @@
 
 <p align="center"><img src="screenshot.png" alt="stayput"></p>
 
-focus timer that actually blocks your distracting apps. pick a time, pick what to block, stay put.
+<p align="center">focus timer that actually blocks your distracting apps. pick a time, pick what to block, stay put.</p>
 
 ## features
 
